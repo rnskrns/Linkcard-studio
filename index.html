@@ -168,11 +168,6 @@
     border:1px solid var(--border);flex-shrink:0;
   }
   .avatar-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
-  .upload-btn{
-    display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-dim);
-    border:1px dashed var(--border);padding:7px 11px;border-radius:8px;cursor:pointer;
-  }
-  .upload-btn:hover{color:var(--accent);border-color:var(--accent-dim);}
   .hint{font-size:11px;color:var(--text-faint);margin-top:5px;line-height:1.5;}
 
   /* Button list */
@@ -271,17 +266,11 @@
             <div class="radio-pills" id="imgModePills">
               <input type="radio" name="imgMode" id="imgModeAuto" value="auto" checked><label for="imgModeAuto">자동</label>
               <input type="radio" name="imgMode" id="imgModeUrl" value="url"><label for="imgModeUrl">URL</label>
-              <input type="radio" name="imgMode" id="imgModeUpload" value="upload"><label for="imgModeUpload">업로드</label>
             </div>
           </div>
         </div>
         <div class="field" id="imgUrlField" style="display:none;">
           <input type="url" id="imgUrlInput" placeholder="https://...">
-        </div>
-        <div class="field" id="imgUploadField" style="display:none;">
-          <label class="upload-btn" for="imgUploadInput">📁 이미지 선택 (최대 20MB)</label>
-          <input type="file" id="imgUploadInput" accept="image/*" style="display:none;">
-          <div class="hint" id="imgUploadHint"></div>
         </div>
       </div>
     </details>
@@ -517,7 +506,6 @@
     soopId: '',
     imgMode: 'auto',
     imgUrl: '',
-    imgUploadData: '',
     buttons: [
       {id: uid(), label:'방송국 바로가기', url:'', icon:'tv', customIcon:''},
       {id: uid(), label:'후원하기', url:'', icon:'gift', customIcon:''}
@@ -540,19 +528,13 @@
   const soopIdInput = $('soopId');
   const avatarPreview = $('avatarPreview');
   const imgUrlField = $('imgUrlField');
-  const imgUploadField = $('imgUploadField');
   const imgUrlInput = $('imgUrlInput');
-  const imgUploadInput = $('imgUploadInput');
-  const imgUploadHint = $('imgUploadHint');
   const buttonListEl = $('buttonList');
   const emptyHint = $('emptyHint');
   const cardTarget = $('cardTarget');
 
-  const MAX_UPLOAD = 20 * 1024 * 1024; // 20MB
-
   /* ---------------- Profile image resolution ---------------- */
   function resolveProfileImg(){
-    if(state.imgMode === 'upload' && state.imgUploadData) return state.imgUploadData;
     if(state.imgMode === 'url' && state.imgUrl) return state.imgUrl;
     if(state.imgMode === 'auto' && state.soopId){
       const id = state.soopId.trim();
@@ -577,24 +559,10 @@
     r.addEventListener('change', e=>{
       state.imgMode = e.target.value;
       imgUrlField.style.display = state.imgMode==='url' ? 'block':'none';
-      imgUploadField.style.display = state.imgMode==='upload' ? 'block':'none';
       updateAvatarPreview(); renderPreview();
     });
   });
   imgUrlInput.addEventListener('input', e=>{ state.imgUrl = e.target.value; updateAvatarPreview(); renderPreview(); });
-  imgUploadInput.addEventListener('change', e=>{
-    const file = e.target.files[0];
-    if(!file) return;
-    if(file.size > MAX_UPLOAD){
-      alert('이미지 용량은 20MB를 넘을 수 없어요.');
-      imgUploadInput.value = '';
-      return;
-    }
-    imgUploadHint.textContent = file.name + ' ('+(file.size/1024/1024).toFixed(1)+'MB)';
-    const reader = new FileReader();
-    reader.onload = ev=>{ state.imgUploadData = ev.target.result; updateAvatarPreview(); renderPreview(); };
-    reader.readAsDataURL(file);
-  });
 
   /* ---------------- Buttons editor ---------------- */
   function renderButtonEditor(){
@@ -889,12 +857,12 @@
       const saved = JSON.parse(raw);
       state = Object.assign(state, saved);
       if(!state.adv.avatar) state.adv.avatar = {size:72, shape:'circle'};
+      if(state.imgMode === 'upload') state.imgMode = 'auto';
       // repopulate form fields from state
       nicknameInput.value = state.nickname || '';
       soopIdInput.value = state.soopId || '';
       document.querySelector('#imgMode'+capitalize(state.imgMode)).checked = true;
       imgUrlField.style.display = state.imgMode==='url' ? 'block':'none';
-      imgUploadField.style.display = state.imgMode==='upload' ? 'block':'none';
       imgUrlInput.value = state.imgUrl || '';
 
       $('avatarSize').value = state.adv.avatar.size; $('avatarSizeVal').textContent = state.adv.avatar.size+'px';
